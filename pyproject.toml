@@ -40,6 +40,7 @@ dependencies = {file = "REQUIREMENTS.txt"}
 
 [tool.cibuildwheel]
 before-all = "uname -a"
+skip = "*-win32"
 
 [tool.setuptools.packages]
 find = {}
