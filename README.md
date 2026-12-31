@@ -121,7 +121,7 @@ If you use this software, please cite it as follows:
 ## How to get Support?
 
 If you come across any bug or need assistance please feel free to open a new
-[issue](https://github.com/WaterFutures/EPyT-Flow/issues/)
+[issue](https://github.com/WaterFutures/EPANET-PLUS/issues/)
 if non of the existing issues answers your questions.
 
 ## How to Contribute?
