@@ -33,8 +33,10 @@ Project* ENgetdefaultproject()  // Added by EPANET-PLUS to get access to _defaul
 }
 
 // Functions for creating and removing default temporary files
+void removetmpfiles();
 void createtmpfiles()
 {
+    removetmpfiles();  // a second ENopen/ENinit without ENclose must not leave the first files behind
     getTmpName(_defaultProject->TmpHydFname);
     getTmpName(_defaultProject->TmpOutFname);
     getTmpName(_defaultProject->TmpStatFname);

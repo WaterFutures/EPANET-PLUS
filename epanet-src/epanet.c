@@ -1049,25 +1049,27 @@ int DLLEXPORT EN_geterror(int errcode, char *errmsg, int maxLen)
     char msg1[MAXMSG+1] = "";
     char msg2[MAXMSG+1] = "";
 
+    if (maxLen <= 0) return 251;
+
     switch (errcode)
     {
     case 1:
-        strncpy(errmsg, WARN1, maxLen);
+        snprintf(errmsg, maxLen, "%s", WARN1);
         break;
     case 2:
-        strncpy(errmsg, WARN2, maxLen);
+        snprintf(errmsg, maxLen, "%s", WARN2);
         break;
     case 3:
-        strncpy(errmsg, WARN3, maxLen);
+        snprintf(errmsg, maxLen, "%s", WARN3);
         break;
     case 4:
-        strncpy(errmsg, WARN4, maxLen);
+        snprintf(errmsg, maxLen, "%s", WARN4);
         break;
     case 5:
-        strncpy(errmsg, WARN5, maxLen);
+        snprintf(errmsg, maxLen, "%s", WARN5);
         break;
     case 6:
-        strncpy(errmsg, WARN6, maxLen);
+        snprintf(errmsg, maxLen, "%s", WARN6);
         break;
     default:
         sprintf(msg1, "Error %d: ", errcode);
@@ -1892,11 +1894,11 @@ int DLLEXPORT EN_setqualtype(EN_Project p, int qualType, const char *chemName,
     qual->Climit *= Ucf[QUALITY];
     if (qual->Qualflag == CHEM) // Chemical analysis
     {
-        strncpy(qual->ChemName, chemName, MAXID);
-        strncpy(qual->ChemUnits, chemUnits, MAXID);
-        strncpy(rpt->Field[QUALITY].Units, qual->ChemUnits, MAXID);
-        strncpy(rpt->Field[REACTRATE].Units, qual->ChemUnits, MAXID);
-        strcat(rpt->Field[REACTRATE].Units, t_PERDAY);
+        snprintf(qual->ChemName, MAXID + 1, "%s", chemName);
+        snprintf(qual->ChemUnits, MAXID + 1, "%s", chemUnits);
+        snprintf(rpt->Field[QUALITY].Units, MAXID + 1, "%s", qual->ChemUnits);
+        snprintf(rpt->Field[REACTRATE].Units, MAXID + 1, "%.*s%s",
+                 (int)(MAXID + 1 - sizeof(t_PERDAY)), qual->ChemUnits, t_PERDAY);
         ccf = 1.0 / LperFT3;
     }
     if (qual->Qualflag == TRACE) // Source trace analysis
@@ -2650,6 +2652,17 @@ int DLLEXPORT EN_setnodevalue(EN_Project p, int index, int property, double valu
     case EN_SOURCETYPE:
     case EN_SOURCEPAT:
         if (value < 0.0) return 209;
+        j = 0;
+        if (property == EN_SOURCEPAT)
+        {
+            j = ROUND(value);
+            if (j < 0 || j > nPats) return 205;
+        }
+        else if (property == EN_SOURCETYPE)
+        {
+            j = ROUND(value);
+            if (j < CONCEN || j > FLOWPACED) return 251;
+        }
         source = Node[index].S;
         if (source == NULL)
         {
@@ -2658,21 +2671,12 @@ int DLLEXPORT EN_setnodevalue(EN_Project p, int index, int property, double valu
             source->Type = CONCEN;
             source->C0 = 0.0;
             source->Pat = 0;
+            source->Smass = 0.0;
             Node[index].S = source;
         }
         if (property == EN_SOURCEQUAL) source->C0 = value;
-        else if (property == EN_SOURCEPAT)
-        {
-            j = ROUND(value);
-            if (j < 0 || j > nPats) return 205;
-            source->Pat = j;
-        }
-        else // property == EN_SOURCETYPE
-        {
-            j = ROUND(value);
-            if (j < CONCEN || j > FLOWPACED) return 251;
-            else source->Type = (char)j;
-        }
+        else if (property == EN_SOURCEPAT) source->Pat = j;
+        else source->Type = (char)j;
         break;
 
     case EN_TANKLEVEL:
@@ -3017,7 +3021,7 @@ int DLLEXPORT EN_settankdata(EN_Project p, int index, double elev,
     if (diam < 0.0 || minvol < 0.0) return 209;
 
     // volume curve supplied
-    if (strlen(volcurve) > 0)
+    if (volcurve != NULL && strlen(volcurve) > 0)
     {
         for (i = 1; i <= net->Ncurves; i++)
         {
@@ -4755,6 +4759,8 @@ int DLLEXPORT EN_setvertices(EN_Project p, int index, double *x, double *y, int 
     // Check that link exists
     if (!p->Openflag) return 102;
     if (index <= 0 || index > net->Nlinks) return 204;
+    if (count < 0) return 251;
+    if (count > 0 && (x == NULL || y == NULL)) return 251;
     link = &net->Link[index];
 
     // Delete existing set of vertices
@@ -5190,6 +5196,7 @@ int DLLEXPORT EN_setpattern(EN_Project p, int index, double *values, int len)
     Network *net = &p->network;
 
     int j;
+    double *f;
     Spattern *Pattern = net->Pattern;
 
     // Check for valid arguments
@@ -5198,10 +5205,11 @@ int DLLEXPORT EN_setpattern(EN_Project p, int index, double *values, int len)
     if (values == NULL) return 205;
     if (len <= 0) return 202;
 
-    // Re-set number of time periods & reallocate memory for multipliers
+    // Reallocate memory for multipliers before updating pattern state
+    f = (double *)realloc(Pattern[index].F, (size_t)len * sizeof(double));
+    if (f == NULL) return 101;
+    Pattern[index].F = f;
     Pattern[index].Length = len;
-    Pattern[index].F = (double *)realloc(Pattern[index].F, len * sizeof(double));
-    if (Pattern[index].F == NULL) return 101;
 
     // Load multipliers into pattern
     for (j = 0; j < len; j++) Pattern[index].F[j] = values[j];
