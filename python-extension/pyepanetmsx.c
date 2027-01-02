@@ -61,6 +61,20 @@ PyObject* method_MSXusehydfile(PyObject* self, PyObject* args)
     return r;
 }
 
+PyObject* method_MSXusehydonline(PyObject* self, PyObject* args)
+{
+    int flag;
+    if (!PyArg_ParseTuple(args, "i", &flag)) {
+        return NULL;
+    }
+    PyObject* err = PyLong_FromLong(MSXusehydonline(flag));
+
+    PyObject* r = PyTuple_Pack(1, err);
+
+    return r; 
+}
+
+
 PyObject* method_MSXsolveQ(PyObject* self, PyObject* Py_UNUSED(args))
 {
     PyObject* err = PyLong_FromLong(MSXsolveQ());

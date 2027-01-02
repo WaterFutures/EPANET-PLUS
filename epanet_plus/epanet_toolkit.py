@@ -2917,3 +2917,6 @@ class EPyT(EpanetAPI):
             r.append(self.MSXgetID(EpanetConstants.MSX_PATTERN, pattern_idx))
 
         return r
+
+    # def MSXusehydonline(self, flag:int) -> None:
+    #     return self.api.MSXusehydonline(flag)

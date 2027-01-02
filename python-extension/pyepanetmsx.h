@@ -5,6 +5,7 @@ PyObject* method_MSXENopen(PyObject* self, PyObject* args);
 PyObject* method_MSXopen(PyObject* self, PyObject* args);
 PyObject* method_MSXsolveH(PyObject* self, PyObject* Py_UNUSED(args));
 PyObject* method_MSXusehydfile(PyObject* self, PyObject* args);
+PyObject* method_MSXusehydonline(PyObject* self, PyObject* args);
 PyObject* method_MSXsolveQ(PyObject* self, PyObject* Py_UNUSED(args));
 PyObject* method_MSXinit(PyObject* self, PyObject* args);
 PyObject* method_MSXstep(PyObject* self, PyObject* args);

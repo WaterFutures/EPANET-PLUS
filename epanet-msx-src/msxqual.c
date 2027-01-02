@@ -52,6 +52,7 @@ int    MSXchem_open(void);
 void   MSXchem_close(void);
 extern int    MSXchem_react(double dt);
 extern int    MSXchem_equil(int zone, int k, double *c);
+extern int    ENgetinternalhydinfo(int *nnodes, int *nlinks, long *dur);
 
 extern void   MSXtank_mix1(int i, double vin, double *massin, double vnet);
 extern void   MSXtank_mix2(int i, double vin, double *massin, double vnet);
@@ -85,6 +86,7 @@ void   MSXqual_reversesegs(int k);
 //  Local functions
 //-----------------
 static int    getHydVars(void);
+static int    getHydVarsOnline();
 static int    transport(int64_t tstep);
 static void   initSegs(void);
 static int    flowdirchanged(void);
@@ -286,8 +288,41 @@ int  MSXqual_init()
     AllocReset();
 
 // --- re-position hydraulics file
+    //New: online  
+    if (MSX.HydMode == 1) 
+    {
+        long dur = 0; 
+        int nn = 0, nl = 0;
 
-    fseek(MSX.HydFile.file, MSX.HydOffset, SEEK_SET);
+        if (MSX.HydOpen) 
+        {
+            ENcloseH();
+            MSX.HydOpen = 0; 
+        }
+        CALL(errcode, ENopenH());
+        if(!errcode) MSX.HydOpen = 1; 
+        CALL(errcode, ENinitH(0));          // no file 
+        CALL(errcode, ENgetinternalhydinfo(&nn, &nl, &dur));
+        // CALL(errcode, ENgettimeparam(EN_DURATION, &dur));
+        // CALL(errcode, ENgetcount(EN_NODECOUNT, &nn)); 
+        // CALL(errcode, ENgetcount(EN_LINKCOUNT, &nl));
+        if(!errcode)
+        {
+            if(nn != MSX.Nobjects[NODE] || nl != MSX.Nobjects[LINK]) 
+            {
+                errcode = ERR_READ_HYD_FILE;
+            } 
+            else 
+            {
+                MSX.Dur = INT64_C(1000) * dur;  
+            }
+             
+        }
+    }
+    else {
+        fseek(MSX.HydFile.file, MSX.HydOffset, SEEK_SET);
+    }
+    
 
 // --- set elapsed times to zero
 
@@ -458,6 +493,14 @@ int MSXqual_step(double *t, double *tleft)
         }
         CALL(errcode, MSXout_saveFinalResults());
     }
+
+    // new: online mode
+    if (*tleft <= 0 && MSX.HydMode == 1 && MSX.HydOpen)
+    {
+        ENcloseH();
+        MSX.HydOpen = 0; 
+    }
+
     return errcode;
 }
 
@@ -618,6 +661,8 @@ int  getHydVars()
 **     flows (Q), and link status values and settings (which are not used).
 */
 {
+    if(MSX.HydMode == 1) return getHydVarsOnline();
+    
     int  errcode = 0;
     long hydtime, hydstep;
     INT4 n;
@@ -670,6 +715,28 @@ int  getHydVars()
     return flowchanged;*/
 
     return errcode;
+}
+
+static int getHydVarsOnline()
+/*
+** 
+*/
+{
+    int err = 0;
+    long t = 0, tstep = 0;
+
+    CALL(err, ENrunH(&t));
+    CALL(err, ENgetinternalhydstate(MSX.D, MSX.H, MSX.Q, MSX.S));
+    if (!err)
+    {
+        for (int k = 1; k <= MSX.Nobjects[LINK]; k++)
+        {
+            if (fabs(MSX.Q[k]) < Q_STAGNANT) MSX.Q[k] = 0.0;
+        }
+    }
+    CALL(err, ENnextH(&tstep));
+    MSX.Htime = ((int64_t)t + tstep) * 1000;
+    return err; 
 }
 
 //=============================================================================

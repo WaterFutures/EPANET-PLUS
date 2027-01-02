@@ -130,6 +130,9 @@ int   MSXDLLEXPORT  MSXsolveH()
 
     if ( !MSX.ProjectOpened ) return ERR_MSX_NOT_OPENED;
 
+    // online
+    if (MSX.HydMode == 1) return 0; 
+
 // --- close & remove any existing hydraulics file
 
     if ( MSX.HydFile.file )
@@ -174,6 +177,14 @@ int   MSXDLLEXPORT  MSXusehydfile(char *fname)
 
     if ( !MSX.ProjectOpened ) return ERR_MSX_NOT_OPENED;
 
+    // NEW: online
+    if (MSX.HydOpen) 
+    {
+        ENcloseH();
+        MSX.HydOpen = 0;
+    }
+    MSX.HydMode = 0; 
+
 // --- close any existing hydraulics file 
 
     if ( MSX.HydFile.file )
@@ -207,6 +218,20 @@ int   MSXDLLEXPORT  MSXusehydfile(char *fname)
     MSX.HydOffset = ftell(MSX.HydFile.file);
     return 0;
 }
+//-----------------------------------------------------------------------------
+
+int MSXDLLEXPORT MSXusehydonline(int flag) 
+/*
+** Purpose: 1 = hydraulics are computed step-by-step by EPANET during MSXstep;
+**          0 = use hydraulics file (default)
+*/
+{
+    if (!MSX.ProjectOpened) return ERR_MSX_NOT_OPENED;
+    MSX.HydMode = (flag != 0);
+    return 0;
+}
+
+
 
 //=============================================================================
 
@@ -338,6 +363,13 @@ int  MSXDLLEXPORT  MSXclose()
 **    an error code (or 0 for no error).
 */
 {
+    // New: online
+    if (MSX.HydOpen) 
+    {
+        ENcloseH();
+        MSX.HydOpen = 0;
+    }
+
     MSXqual_close();
     MSXproj_close();
     return 0;

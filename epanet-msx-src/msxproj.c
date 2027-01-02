@@ -341,7 +341,9 @@ void setDefaults()
     MSX.Term = NULL;
     MSX.Const = NULL;
     MSX.Pattern = NULL;
-    MSX.K = NULL;                                                              
+    MSX.K = NULL;   
+    MSX.HydMode = 0;
+    MSX.HydOpen = 0;                                                            
 }
 
 //=============================================================================
