@@ -153,7 +153,15 @@ int openfiles(Project *pr, const char *f1, const char *f2, const char *f3)
     else
     {
         pr->report.RptFile = fopen(f2, "wt");
-        if (pr->report.RptFile == NULL) return 303;
+        if (pr->report.RptFile == NULL)
+        {
+            if (pr->parser.InFile != NULL)
+            {
+                fclose(pr->parser.InFile);
+                pr->parser.InFile = NULL;
+            }
+            return 303;
+        }
     }
     writelogo(pr);
     return 0;
@@ -677,16 +685,12 @@ int  addlinkvertex(Slink *link, double x, double y)
     {
         newCapacity = vertices->Capacity + CHUNKSIZE;
         newX = realloc(vertices->X, newCapacity * sizeof(double));
-        newY = realloc(vertices->Y, newCapacity * sizeof(double));
-        if (newX == NULL || newY == NULL)
-        {
-            free(newX);
-            free(newY);
-            return 101;
-        }
-        vertices->Capacity = newCapacity;
+        if (newX == NULL) return 101;
         vertices->X = newX;
+        newY = realloc(vertices->Y, newCapacity * sizeof(double));
+        if (newY == NULL) return 101;
         vertices->Y = newY;
+        vertices->Capacity = newCapacity;
     }
     n = vertices->Npts;
     vertices->X[n] = x;
@@ -863,7 +867,7 @@ int changevalvetype(Project *pr, int index, int type)
 {
     Network *net = &pr->network;
     Slink *link;
-    int errcode;
+    int errcode, v;
     double setting;
 
     // Check that new valve type has legal connections
@@ -903,6 +907,13 @@ int changevalvetype(Project *pr, int index, int type)
     link->Kc = setting;
     link->InitSetting = setting;
     
+    // Clear any curve reference when changing away from GPV/PCV
+    if ((int)link->Type != type && (link->Type == GPV || link->Type == PCV))
+    {
+        v = findvalve(net, index);
+        if (v > 0) net->Valve[v].Curve = 0;
+    }
+
     // Change valve link's type
     link->Type = type;    
     return 0;
@@ -957,13 +968,6 @@ int valvecheck(Project *pr, int index, int type, int j1, int j2)
             // Cannot have PSV connected to downstream node of PRV
             if (vtype == PSV && type == PRV && vj1 == j2) return 220;
             if (vtype == PRV && type == PSV && vj2 == j1) return 220;
-
-            // Cannot have PSV connected to downstream node of FCV
-            // nor have PRV connected to upstream node of FCV
-            if (vtype == FCV && type == PSV && vj2 == j1) return 220;
-            if (vtype == FCV && type == PRV && vj1 == j2) return 220;
-            if (vtype == PSV && type == FCV && vj1 == j2) return 220;
-            if (vtype == PRV && type == FCV && vj2 == j1) return 220;
         }
     }
     return 0;
@@ -1283,13 +1287,9 @@ int resizecurve(Scurve *curve, int size)
     {
         x = (double *)realloc(curve->X, size * sizeof(double));
         if (x == NULL) return 101;
-        y = (double *)realloc(curve->Y, size * sizeof(double));
-        if (y == NULL)
-        {
-            free(x);
-            return 101;
-        }
         curve->X = x;
+        y = (double *)realloc(curve->Y, size * sizeof(double));
+        if (y == NULL) return 101;
         curve->Y = y;
         curve->Capacity = size;
     }
