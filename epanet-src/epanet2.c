@@ -67,8 +67,10 @@ int ENgetinternalhydinfo(int *nnodes, int *nlinks, long *dur)
 
 
 // Functions for creating and removing default temporary files
+void removetmpfiles();
 void createtmpfiles()
 {
+    removetmpfiles();  // a second ENopen/ENinit without ENclose must not leave the first files behind
     getTmpName(_defaultProject->TmpHydFname);
     getTmpName(_defaultProject->TmpOutFname);
     getTmpName(_defaultProject->TmpStatFname);
@@ -408,7 +410,10 @@ int DLLEXPORT ENgetnodevalues(int property, EN_API_FLOAT_TYPE *values)
 {
     int i, errcode = 0;
     EN_API_FLOAT_TYPE value;
-    
+
+    if (!_defaultProject->Openflag) return 102;
+    if (values == NULL) return 209;
+
     for (i = 1; i <= _defaultProject->network.Nnodes; i++)
     {
         errcode = ENgetnodevalue(i, property, &value);
@@ -430,7 +435,10 @@ int DLLEXPORT ENsetnodevalues(int property, EN_API_FLOAT_TYPE *values, int *badI
     EN_API_FLOAT_TYPE *old = NULL;
 
     if (badIndex) *badIndex = 0;
-	
+    if (!_defaultProject->Openflag) return 102;
+    if (values == NULL) return 209;
+    if (n == 0) return 0;
+
     old = (EN_API_FLOAT_TYPE *)malloc(n * sizeof(EN_API_FLOAT_TYPE));
     if (!old) return 101; /* insufficient memory available */
 
@@ -439,7 +447,7 @@ int DLLEXPORT ENsetnodevalues(int property, EN_API_FLOAT_TYPE *values, int *badI
         errcode = ENgetnodevalue(i, property, &old[i - 1]);
         if (errcode != 0)
         {
-            *badIndex = i;
+            if (badIndex) *badIndex = i;
             j = i - 1;        // Need to restore values for nodes 1 to i-1
         }
         else
@@ -447,7 +455,7 @@ int DLLEXPORT ENsetnodevalues(int property, EN_API_FLOAT_TYPE *values, int *badI
             errcode = ENsetnodevalue(i, property, values[i - 1]);
             if (errcode != 0)
             {
-                *badIndex = i;
+                if (badIndex) *badIndex = i;
                 j = i;        // Need to restore values for nodes 1 to i
             }
         }
@@ -631,7 +639,10 @@ int DLLEXPORT ENgetlinkvalues(int property, EN_API_FLOAT_TYPE *values)
 {
     int i, errcode = 0;
     EN_API_FLOAT_TYPE value;
-    
+
+    if (!_defaultProject->Openflag) return 102;
+    if (values == NULL) return 211;
+
     for (i = 1; i <= _defaultProject->network.Nlinks; i++)
     {
         errcode = ENgetlinkvalue(i, property, &value);
@@ -653,6 +664,9 @@ int DLLEXPORT ENsetlinkvalues(int property, EN_API_FLOAT_TYPE *values, int *badI
     EN_API_FLOAT_TYPE *old = NULL;
 
     if (badIndex) *badIndex = 0;
+    if (!_defaultProject->Openflag) return 102;
+    if (values == NULL) return 211;
+    if (n == 0) return 0;
 
     old = (EN_API_FLOAT_TYPE *)malloc(n * sizeof(EN_API_FLOAT_TYPE));
     if (!old) return 101; /* insufficient memory available */
@@ -662,7 +676,7 @@ int DLLEXPORT ENsetlinkvalues(int property, EN_API_FLOAT_TYPE *values, int *badI
         errcode = ENgetlinkvalue(i, property, &old[i - 1]);
         if (errcode != 0)
         {
-            *badIndex = i;
+            if (badIndex) *badIndex = i;
             j = i - 1;        // Need to restore values for links 1 to i-1
         }
         else
@@ -670,7 +684,7 @@ int DLLEXPORT ENsetlinkvalues(int property, EN_API_FLOAT_TYPE *values, int *badI
             errcode = ENsetlinkvalue(i, property, values[i - 1]);
             if (errcode != 0)
             {
-                *badIndex = i;
+                if (badIndex) *badIndex = i;
                 j = i;        // Need to restore values for links 1 to i
             }
         }
@@ -795,7 +809,9 @@ int DLLEXPORT ENsetpattern(int index, EN_API_FLOAT_TYPE *values, int len)
 {
     double *v = NULL;
     int i, errcode;
-    if (values == NULL) return 206;
+    if (!_defaultProject->Openflag) return 102;
+    if (values == NULL) return 205;
+    if (len < 1) return 202;
     v = (double *)calloc(len, sizeof(double));
     if (v)
     {
@@ -881,10 +897,12 @@ int DLLEXPORT ENgetcurve(int index, char *id, int *nPoints,
     Network *net = &_defaultProject->network;
     Scurve *curve;
 
+    if (!_defaultProject->Openflag) return 102;
     if (index <= 0 || index > net->Ncurves) return 206;
-    if (xValues == NULL || yValues == NULL) return 206;
+    if (id == NULL || nPoints == NULL || xValues == NULL || yValues == NULL) return 206;
     curve = &net->Curve[index];
     strncpy(id, curve->ID, MAXID);
+    id[MAXID] = '\0';
     *nPoints = curve->Npts;
     for (i = 0; i < curve->Npts; i++)
     {
