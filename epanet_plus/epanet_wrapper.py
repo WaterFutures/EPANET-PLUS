@@ -500,6 +500,8 @@ class EpanetAPI():
         else:
             return self._process_result(epanet.EN_usehydfile(filename))
 
+        
+
     def openH(self) -> None:
         """
         EN_openH
@@ -3408,6 +3410,12 @@ class EpanetAPI():
             on configuration.
         """
         return self._process_result(epanet.MSXusehydfile(fname), msx_call=True)
+
+    def MSXusehydonline(self, flag:int) -> None:
+        """
+        Enable or disable online hydraulic computation for EPANET-MSX. 
+        """
+        return self._process_result(epanet.MSXusehydonline(flag))
 
     def MSXsolveQ(self) -> None:
         """

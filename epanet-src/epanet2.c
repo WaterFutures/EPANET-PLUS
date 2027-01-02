@@ -32,6 +32,40 @@ Project* ENgetdefaultproject()  // Added by EPANET-PLUS to get access to _defaul
     return _defaultProject;
 }
 
+// new function
+// Added for step-wise EPANET-MSX: copies the current hydraulic state in
+// internal units (as written to a .hyd file). Arrays are 1-based. 
+int ENgetinternalhydstate(float *D, float *H, float *Q, float *S) 
+{
+    Project *p = _defaultProject; 
+    Hydraul *hyd = &p->hydraul;
+    if (!hyd->OpenHflag) return 103; 
+
+    for (int i = 1; i <= p->network.Nnodes; i++)
+    {
+        D[i] = (float)hyd->NodeDemand[i]; 
+        H[i] = (float)hyd->NodeHead[i];
+    }
+    for (int k = 1; k <= p->network.Nlinks; k++)
+    {
+        Q[k] = (float)hyd->LinkFlow[k];
+        S[k] = (float)hyd->LinkStatus[k];
+    }
+    return 0;
+}
+
+// Added for step-wise EPANET-MSX: network size and simulation duration
+int ENgetinternalhydinfo(int *nnodes, int *nlinks, long *dur)
+{
+    Project *p = _defaultProject;
+    *nnodes = p->network.Nnodes;
+    *nlinks = p->network.Nlinks;
+    *dur = p->times.Dur;
+    return 0; 
+}
+
+
+
 // Functions for creating and removing default temporary files
 void createtmpfiles()
 {

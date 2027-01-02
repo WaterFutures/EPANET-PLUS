@@ -17,6 +17,7 @@ PyMethodDef EpanetMethods[] = {
     {"MSXopen", method_MSXopen, METH_VARARGS, "Python interface for MSXopen C function from EPANET-MSX"},
     {"MSXsolveH", method_MSXsolveH, METH_NOARGS, "Python interface for MSXsolveH C function from EPANET-MSX"},
     {"MSXusehydfile", method_MSXusehydfile, METH_VARARGS, "Python interface for MSXusehydfile C function from EPANET-MSX"},
+    {"MSXusehydonline", method_MSXusehydonline, METH_VARARGS, "Python interface for MSXusehydonline C function from EPANET-MSX"},
     {"MSXsolveQ", method_MSXsolveQ, METH_NOARGS, "Python interface for MSXsolveQ C function from EPANET-MSX"},
     {"MSXinit", method_MSXinit, METH_VARARGS, "Python interface for MSXinit C function from EPANET-MSX"},
     {"MSXstep", method_MSXstep, METH_VARARGS, "Python interface for MSXstep C function from EPANET-MSX"},

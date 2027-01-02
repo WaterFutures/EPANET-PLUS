@@ -62,6 +62,7 @@ int  MSXDLLEXPORT MSXENopen(const char *inpFile, const char *rptFile,
 int  MSXDLLEXPORT MSXopen(char *fname);
 int  MSXDLLEXPORT MSXsolveH(void);
 int  MSXDLLEXPORT MSXusehydfile(char *fname);
+int  MSXDLLEXPORT MSXusehydonline(int flag); 
 int  MSXDLLEXPORT MSXsolveQ(void);
 int  MSXDLLEXPORT MSXinit(int saveFlag);
 int  MSXDLLEXPORT MSXstep(double *t, double *tleft);

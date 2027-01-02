@@ -546,6 +546,9 @@ typedef struct                         // MSX PROJECT VARIABLES
   
    Sdispersion Dispersion;
 
+   int HydMode;                         //NEW: 0 = .hyd-File (Default), 1 = Online using EPANET
+   int HydOpen;                         //New: 1 = MSX called ENopenH 
+
 } MSXproject;
 
 #endif
